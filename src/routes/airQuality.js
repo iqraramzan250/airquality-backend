@@ -12,16 +12,11 @@ function jsonError(res, status, message) {
   return res.status(status).json({ message });
 }
 
-/** OpenWeatherMap AQI is 1–5; maps to 0–500 (fallback when no PM2.5). */
 function aqiTo500(aqi) {
   if (aqi == null || aqi < 1 || aqi > 5) return 0;
   return Math.round(((aqi - 1) / 4) * 500);
 }
 
-/**
- * US EPA AQI (0–500) from PM2.5 µg/m³.
- * Uses standard breakpoints so values match common references (e.g. Google, IQAir).
- */
 function aqiFromPm25(pm25) {
   if (pm25 == null || Number.isNaN(pm25) || pm25 < 0) return null;
   const c = Number(pm25);
@@ -41,7 +36,6 @@ function aqiFromPm25(pm25) {
   return c > 500.4 ? 500 : 0;
 }
 
-/** AQI 0–500 for a list item: from PM2.5 when available, else from OpenWeatherMap 1–5. */
 function itemAqi(item) {
   const pm = item.components?.pm2_5;
   const fromPm = aqiFromPm25(pm);
@@ -49,7 +43,6 @@ function itemAqi(item) {
   return aqiTo500(item.main?.aqi);
 }
 
-/** Geocode city name to { lat, lon, name }. Returns null if not found. */
 async function geocode(cityName, apiKey) {
   const q = encodeURIComponent(cityName.trim());
   const url = `${OPENWEATHER_GEO}?q=${q}&limit=1&appid=${apiKey}`;
@@ -64,7 +57,6 @@ async function geocode(cityName, apiKey) {
   };
 }
 
-/** Transform one OpenWeatherMap list item to required API shape. */
 function toCurrentShape(item, cityName, fetchedAt) {
   const comp = item.components || {};
   let dt = new Date().toISOString();
@@ -139,11 +131,6 @@ function getCityParam(req, res) {
   }
 }
 
-// ---- Routes (order matters: compare before :city) ----
-
-/**
- * GET /api/air-quality/compare?city1=...&city2=...
- */
 router.get('/compare', async (req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
@@ -183,9 +170,6 @@ router.get('/compare', async (req, res) => {
   }
 });
 
-/**
- * GET /api/air-quality/:city/trend/24h
- */
 router.get('/:city/trend/24h', async (req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
@@ -217,11 +201,6 @@ router.get('/:city/trend/24h', async (req, res) => {
   }
 });
 
-/**
- * GET /api/air-quality/:city/forecast/daily
- * Daily AQI forecast (one value per day, like "Today", "Thu", "Fri").
- * Uses OpenWeatherMap 4-day hourly forecast aggregated by day.
- */
 router.get('/:city/forecast/daily', async (req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
@@ -271,9 +250,6 @@ router.get('/:city/forecast/daily', async (req, res) => {
   }
 });
 
-/**
- * GET /api/air-quality/:city/history/7d
- */
 router.get('/:city/history/7d', async (req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
@@ -294,7 +270,6 @@ router.get('/:city/history/7d', async (req, res) => {
     if (!result.ok) return jsonError(res, 502, result.data?.message || 'Failed to fetch history');
 
     const list = result.data?.list || [];
-    // Group by day (UTC), one AQI per day (average of that day's readings)
     const byDay = new Map();
     for (const item of list) {
       const dt = item.dt || 0;
@@ -314,9 +289,6 @@ router.get('/:city/history/7d', async (req, res) => {
   }
 });
 
-/**
- * GET /api/air-quality/:city — current air quality
- */
 router.get('/:city', async (req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
