@@ -1,11 +1,21 @@
 const express = require('express');
 const router = express.Router();
+const {
+  mockCurrentAirQuality,
+  mockTrend,
+  mockForecastDaily,
+  mockCompare,
+} = require('../utils/mockData');
 
 const OPENWEATHER_GEO = 'https://api.openweathermap.org/geo/1.0/direct';
 const OPENWEATHER_AIR = 'https://api.openweathermap.org/data/2.5/air_pollution';
 
 function getApiKey() {
   return process.env.OPENWEATHER_API_KEY;
+}
+
+function useMockData() {
+  return process.env.USE_MOCK_DATA === 'true' || !getApiKey();
 }
 
 function jsonError(res, status, message) {
@@ -132,12 +142,16 @@ function getCityParam(req, res) {
 }
 
 router.get('/compare', async (req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
-
   const city1 = (req.query.city1 || '').trim();
   const city2 = (req.query.city2 || '').trim();
   if (!city1 || !city2) return jsonError(res, 400, 'Query parameters city1 and city2 are required');
+
+  if (useMockData()) {
+    return res.json(mockCompare(city1, city2));
+  }
+
+  const apiKey = getApiKey();
+  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
 
   try {
     const loc1 = await geocode(city1, apiKey);
@@ -171,11 +185,15 @@ router.get('/compare', async (req, res) => {
 });
 
 router.get('/:city/trend/24h', async (req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
-
   const city = getCityParam(req, res);
   if (city == null) return;
+
+  if (useMockData()) {
+    return res.json(mockTrend(city, '24h'));
+  }
+
+  const apiKey = getApiKey();
+  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
 
   try {
     const loc = await geocode(city, apiKey);
@@ -202,11 +220,15 @@ router.get('/:city/trend/24h', async (req, res) => {
 });
 
 router.get('/:city/forecast/daily', async (req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
-
   const city = getCityParam(req, res);
   if (city == null) return;
+
+  if (useMockData()) {
+    return res.json(mockForecastDaily(city));
+  }
+
+  const apiKey = getApiKey();
+  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
 
   try {
     const loc = await geocode(city, apiKey);
@@ -251,11 +273,15 @@ router.get('/:city/forecast/daily', async (req, res) => {
 });
 
 router.get('/:city/history/7d', async (req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
-
   const city = getCityParam(req, res);
   if (city == null) return;
+
+  if (useMockData()) {
+    return res.json(mockTrend(city, '7d'));
+  }
+
+  const apiKey = getApiKey();
+  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
 
   try {
     const loc = await geocode(city, apiKey);
@@ -290,11 +316,15 @@ router.get('/:city/history/7d', async (req, res) => {
 });
 
 router.get('/:city', async (req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
-
   const city = getCityParam(req, res);
   if (city == null) return;
+
+  if (useMockData()) {
+    return res.json(mockCurrentAirQuality(city, new Date().toISOString()));
+  }
+
+  const apiKey = getApiKey();
+  if (!apiKey) return jsonError(res, 500, 'OPENWEATHER_API_KEY is not set');
 
   try {
     const loc = await geocode(city, apiKey);
